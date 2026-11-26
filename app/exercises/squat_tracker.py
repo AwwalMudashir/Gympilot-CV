@@ -26,6 +26,7 @@ class SquatTracker:
         self.session_id = session_id
         self.target_repetitions = target_repetitions
         self.phase = SquatPhase.STANDING
+        self.calibrated = False
         self.repetitions = 0
         self.last_knee_angle: float | None = None
         self.minimum_knee_angle = 180.0
@@ -37,6 +38,12 @@ class SquatTracker:
 
     def update(self, measurement: SquatMeasurement) -> SquatFrameResponse:
         knee_angle = measurement.knee_angle
+        if not self.calibrated:
+            self.last_knee_angle = knee_angle
+            if knee_angle >= self.standing_angle:
+                self.calibrated = True
+            return self.frame_response(measurement)
+
         self.minimum_knee_angle = min(self.minimum_knee_angle, knee_angle)
         if measurement.forward_lean_angle > self.forward_lean_limit:
             self.current_rep_flags.add(EXCESSIVE_FORWARD_LEAN)
@@ -75,6 +82,7 @@ class SquatTracker:
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
+            calibrated=self.calibrated,
             form_flags=self.form_flags,
             feedback="Step back until your shoulders, hips, knees and ankles are visible.",
         )
@@ -86,6 +94,7 @@ class SquatTracker:
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
+            calibrated=self.calibrated,
             knee_angle=round(measurement.knee_angle, 1),
             hip_angle=round(measurement.hip_angle, 1),
             forward_lean_angle=round(measurement.forward_lean_angle, 1),
@@ -136,6 +145,8 @@ class SquatTracker:
         self.rep_started_at = None
 
     def _feedback(self) -> str:
+        if not self.calibrated:
+            return "Stand fully upright and hold still so GymBro can lock your start position."
         if EXCESSIVE_FORWARD_LEAN in self.current_rep_flags:
             return "Keep your chest lifted and brace your core."
         if INSUFFICIENT_DEPTH in self.current_rep_flags:

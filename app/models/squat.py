@@ -20,6 +20,7 @@ class SquatSessionResponse(BaseModel):
     target_repetitions: int
     repetitions: int = 0
     phase: SquatPhase = SquatPhase.STANDING
+    calibrated: bool = False
 
 
 class SquatFrameResponse(BaseModel):
@@ -28,6 +29,7 @@ class SquatFrameResponse(BaseModel):
     repetitions: int
     target_repetitions: int
     phase: SquatPhase
+    calibrated: bool
     knee_angle: float | None = None
     hip_angle: float | None = None
     forward_lean_angle: float | None = None

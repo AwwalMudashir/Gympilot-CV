@@ -12,6 +12,7 @@ class FakePoseAnalyzer:
     def __init__(self) -> None:
         self.measurements = deque(
             [
+                CurlMeasurement(165, 8, 0.0),
                 CurlMeasurement(130, 8, 0.5),
                 CurlMeasurement(50, 8, 1.0),
                 CurlMeasurement(90, 8, 1.5),
@@ -33,7 +34,7 @@ def test_runs_sampled_frame_curl_session() -> None:
         session_id = created.json()["session_id"]
 
         last = None
-        for _ in range(4):
+        for _ in range(5):
             last = client.post(
                 f"/api/v1/curl/sessions/{session_id}/frames",
                 files={"frame": ("frame.jpg", b"sample", "image/jpeg")},

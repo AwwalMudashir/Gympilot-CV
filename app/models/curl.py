@@ -20,6 +20,7 @@ class CurlSessionResponse(BaseModel):
     target_repetitions: int
     repetitions: int = 0
     phase: CurlPhase = CurlPhase.EXTENDED
+    calibrated: bool = False
 
 
 class CurlFrameResponse(BaseModel):
@@ -28,6 +29,7 @@ class CurlFrameResponse(BaseModel):
     repetitions: int
     target_repetitions: int
     phase: CurlPhase
+    calibrated: bool
     elbow_angle: float | None = None
     upper_arm_angle: float | None = None
     form_flags: list[str] = Field(default_factory=list)

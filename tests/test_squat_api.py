@@ -12,6 +12,7 @@ class FakePoseAnalyzer:
     def __init__(self) -> None:
         self.measurements = deque(
             [
+                SquatMeasurement(170, 165, 10, 0.0),
                 SquatMeasurement(145, 120, 10, 0.5),
                 SquatMeasurement(110, 90, 15, 1.0),
                 SquatMeasurement(125, 105, 15, 1.5),
@@ -33,7 +34,7 @@ def test_runs_sampled_frame_session() -> None:
         session_id = created.json()["session_id"]
 
         last = None
-        for _ in range(4):
+        for _ in range(5):
             last = client.post(
                 f"/api/v1/squat/sessions/{session_id}/frames",
                 files={"frame": ("frame.jpg", b"sample", "image/jpeg")},

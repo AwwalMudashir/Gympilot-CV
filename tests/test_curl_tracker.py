@@ -48,6 +48,7 @@ def test_records_elbow_drift() -> None:
     tracker = CurlTracker("session-3", 1)
 
     for sample in [
+        measurement(165, 0),
         measurement(130, 0.5, upper_arm=35),
         measurement(50, 1.0, upper_arm=35),
         measurement(90, 1.5),
@@ -69,3 +70,15 @@ def test_low_confidence_response_does_not_change_rep_state() -> None:
     assert response.pose_detected is False
     assert response.repetitions == 0
     assert "visible" in response.feedback
+
+
+def test_requires_an_extended_arm_before_counting() -> None:
+    tracker = CurlTracker("session-5", 1)
+
+    unready = tracker.update(measurement(90, 0))
+    ready = tracker.update(measurement(165, 0.5))
+
+    assert unready.calibrated is False
+    assert unready.repetitions == 0
+    assert "extend" in unready.feedback
+    assert ready.calibrated is True

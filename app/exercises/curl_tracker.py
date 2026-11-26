@@ -25,6 +25,7 @@ class CurlTracker:
         self.session_id = session_id
         self.target_repetitions = target_repetitions
         self.phase = CurlPhase.EXTENDED
+        self.calibrated = False
         self.repetitions = 0
         self.last_elbow_angle: float | None = None
         self.rep_started_at: float | None = None
@@ -35,6 +36,11 @@ class CurlTracker:
 
     def update(self, measurement: CurlMeasurement) -> CurlFrameResponse:
         elbow_angle = measurement.elbow_angle
+        if not self.calibrated:
+            self.last_elbow_angle = elbow_angle
+            if elbow_angle >= self.extended_angle:
+                self.calibrated = True
+            return self.frame_response(measurement)
 
         if self.phase == CurlPhase.EXTENDED and elbow_angle < self.curl_started_angle:
             self.phase = CurlPhase.CURLING
@@ -73,6 +79,7 @@ class CurlTracker:
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
+            calibrated=self.calibrated,
             form_flags=self.form_flags,
             feedback=(
                 "Keep one full arm and the same-side hip visible, "
@@ -87,6 +94,7 @@ class CurlTracker:
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
+            calibrated=self.calibrated,
             elbow_angle=round(measurement.elbow_angle, 1),
             upper_arm_angle=round(measurement.upper_arm_angle, 1),
             form_flags=self.form_flags,
@@ -135,6 +143,8 @@ class CurlTracker:
         self.rep_started_at = None
 
     def _feedback(self) -> str:
+        if not self.calibrated:
+            return "Fully extend your working arm and hold still so GymBro can lock the start position."
         if ELBOW_DRIFT in self.current_rep_flags:
             return "Keep your elbow close to your side and avoid lifting your upper arm."
         if INCOMPLETE_RANGE in self.current_rep_flags:

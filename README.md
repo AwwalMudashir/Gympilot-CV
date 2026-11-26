@@ -112,6 +112,13 @@ POST   /api/v1/curl/sessions/{sessionId}/finish
 DELETE /api/v1/curl/sessions/{sessionId}
 ```
 
+Both trackers now require a visible start-position calibration before changing
+rep state. Squats must begin fully upright and curls with the working arm fully
+extended. This prevents opening the camera midway through a repetition from
+creating a false count. Low-confidence frames pause state changes and return a
+clear repositioning cue; the mobile client speaks calibration and new form cues
+without repeating the same warning on every sampled frame.
+
 Keep one complete arm and the same-side hip visible. A repetition counts only
 after the elbow moves from full extension to a contracted position and returns
 to extension. Low-confidence landmarks request camera repositioning instead of

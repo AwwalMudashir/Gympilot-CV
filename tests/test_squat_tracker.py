@@ -48,6 +48,7 @@ def test_records_excessive_forward_lean() -> None:
     tracker = SquatTracker("session-3", 1)
 
     for sample in [
+        measurement(170, 0),
         measurement(145, 0.5, lean=50),
         measurement(110, 1.0, lean=50),
         measurement(125, 1.5),
@@ -59,3 +60,15 @@ def test_records_excessive_forward_lean() -> None:
     assert summary.repetitions == 1
     assert EXCESSIVE_FORWARD_LEAN in summary.form_flags
     assert summary.score == 92
+
+
+def test_requires_a_standing_start_position_before_counting() -> None:
+    tracker = SquatTracker("session-4", 1)
+
+    unready = tracker.update(measurement(120, 0))
+    ready = tracker.update(measurement(170, 0.5))
+
+    assert unready.calibrated is False
+    assert unready.repetitions == 0
+    assert "upright" in unready.feedback
+    assert ready.calibrated is True
