@@ -16,10 +16,10 @@ class SquatMeasurement:
 
 
 class SquatTracker:
-    standing_angle = 160.0
+    standing_angle = 155.0
     descent_angle = 150.0
-    bottom_angle = 115.0
-    direction_hysteresis = 5.0
+    bottom_angle = 125.0
+    direction_hysteresis = 3.0
     forward_lean_limit = 42.0
 
     def __init__(self, session_id: str, target_repetitions: int) -> None:
@@ -84,7 +84,10 @@ class SquatTracker:
             phase=self.phase,
             calibrated=self.calibrated,
             form_flags=self.form_flags,
-            feedback="Step back until your shoulders, hips, knees and ankles are visible.",
+            feedback=(
+                "Step back and turn slightly sideways. Keep your shoulders, hips, "
+                "knees and ankles inside the camera frame."
+            ),
         )
 
     def frame_response(self, measurement: SquatMeasurement) -> SquatFrameResponse:
@@ -146,11 +149,11 @@ class SquatTracker:
 
     def _feedback(self) -> str:
         if not self.calibrated:
-            return "Stand fully upright and hold still so GymBro can lock your start position."
+            return "Stand fully upright with your whole body visible, then hold still briefly."
         if EXCESSIVE_FORWARD_LEAN in self.current_rep_flags:
             return "Keep your chest lifted and brace your core."
         if INSUFFICIENT_DEPTH in self.current_rep_flags:
-            return "Sit a little deeper before driving back up."
+            return "That rep was too shallow. Lower your hips further, then stand fully upright."
         if self.phase == SquatPhase.DESCENDING:
             return "Lower with control and keep your knees tracking over your feet."
         if self.phase == SquatPhase.BOTTOM:

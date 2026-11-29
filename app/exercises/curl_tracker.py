@@ -15,10 +15,10 @@ class CurlMeasurement:
 
 
 class CurlTracker:
-    extended_angle = 155.0
-    curl_started_angle = 145.0
-    contracted_angle = 55.0
-    direction_hysteresis = 4.0
+    extended_angle = 150.0
+    curl_started_angle = 140.0
+    contracted_angle = 70.0
+    direction_hysteresis = 3.0
     elbow_drift_limit = 28.0
 
     def __init__(self, session_id: str, target_repetitions: int) -> None:
@@ -83,7 +83,7 @@ class CurlTracker:
             form_flags=self.form_flags,
             feedback=(
                 "Keep one full arm and the same-side hip visible, "
-                "then hold the camera steady."
+                "turn slightly sideways and hold the camera steady."
             ),
         )
 
@@ -144,11 +144,11 @@ class CurlTracker:
 
     def _feedback(self) -> str:
         if not self.calibrated:
-            return "Fully extend your working arm and hold still so GymBro can lock the start position."
+            return "Fully extend and straighten your working arm inside the frame, then hold still briefly."
         if ELBOW_DRIFT in self.current_rep_flags:
             return "Keep your elbow close to your side and avoid lifting your upper arm."
         if INCOMPLETE_RANGE in self.current_rep_flags:
-            return "Curl the weight closer to your shoulder before lowering."
+            return "That rep was incomplete. Curl closer to your shoulder before lowering fully."
         if self.phase == CurlPhase.CURLING:
             return "Curl with control while keeping your wrist neutral."
         if self.phase == CurlPhase.CONTRACTED:

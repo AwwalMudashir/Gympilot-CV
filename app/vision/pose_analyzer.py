@@ -19,7 +19,7 @@ class InvalidFrameError(ValueError):
 
 
 class PoseAnalyzer:
-    minimum_visibility = 0.55
+    minimum_visibility = 0.45
 
     def __init__(self, model_path: str | Path | None = None) -> None:
         configured_path = model_path or os.getenv(

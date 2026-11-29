@@ -44,6 +44,21 @@ def test_does_not_count_incomplete_curl() -> None:
     assert summary.score == 85
 
 
+def test_counts_a_full_curl_at_a_practical_camera_angle() -> None:
+    tracker = CurlTracker("session-practical-range", 1)
+
+    for sample in [
+        measurement(160, 0),
+        measurement(130, 0.4),
+        measurement(68, 0.8),
+        measurement(90, 1.2),
+        measurement(152, 1.8),
+    ]:
+        result = tracker.update(sample)
+
+    assert result.repetitions == 1
+
+
 def test_records_elbow_drift() -> None:
     tracker = CurlTracker("session-3", 1)
 

@@ -44,6 +44,21 @@ def test_does_not_count_shallow_attempt() -> None:
     assert summary.score == 85
 
 
+def test_counts_a_controlled_squat_at_a_practical_camera_angle() -> None:
+    tracker = SquatTracker("session-practical-depth", 1)
+
+    for sample in [
+        measurement(165, 0),
+        measurement(145, 0.4),
+        measurement(123, 0.8),
+        measurement(135, 1.2),
+        measurement(158, 1.8),
+    ]:
+        result = tracker.update(sample)
+
+    assert result.repetitions == 1
+
+
 def test_records_excessive_forward_lean() -> None:
     tracker = SquatTracker("session-3", 1)
 
