@@ -124,8 +124,13 @@ class PoseAnalyzer:
             raise InvalidFrameError("The uploaded frame is not a readable JPEG or PNG image")
 
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-        result = self._pose_landmarker().detect(image)
+        try:
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            result = self._pose_landmarker().detect(image)
+        except OSError as error:
+            raise PoseModelUnavailableError(
+                "The pose-analysis runtime is unavailable on the server."
+            ) from error
         if not result.pose_landmarks:
             return None
         return result.pose_landmarks[0]
