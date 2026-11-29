@@ -5,6 +5,7 @@ from app.exercises.squat_tracker import (
     SquatTracker,
 )
 from app.models.squat import SquatPhase
+from app.models.pose import PoseLandmarkPoint
 
 
 def measurement(knee: float, captured_at: float, lean: float = 12) -> SquatMeasurement:
@@ -87,3 +88,14 @@ def test_requires_a_standing_start_position_before_counting() -> None:
     assert unready.repetitions == 0
     assert "upright" in unready.feedback
     assert ready.calibrated is True
+
+
+def test_returns_detected_landmarks_for_the_camera_overlay() -> None:
+    tracker = SquatTracker("session-overlay", 1)
+    shoulder = PoseLandmarkPoint(
+        name="LEFT_SHOULDER", x=0.42, y=0.28, visibility=0.96
+    )
+
+    response = tracker.update(SquatMeasurement(170, 165, 10, 0, [shoulder]))
+
+    assert response.landmarks == [shoulder]

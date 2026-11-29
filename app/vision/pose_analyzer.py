@@ -7,6 +7,7 @@ import numpy as np
 
 from app.exercises.curl_tracker import CurlMeasurement
 from app.exercises.squat_tracker import SquatMeasurement
+from app.models.pose import PoseLandmarkPoint
 from app.vision.geometry import calculate_angle
 
 
@@ -55,7 +56,13 @@ class PoseAnalyzer:
         hip_angle = calculate_angle(self._point(shoulder), self._point(hip), self._point(knee))
         vertical_above_hip = (hip.x, hip.y - 1.0)
         forward_lean = calculate_angle(self._point(shoulder), self._point(hip), vertical_above_hip)
-        return SquatMeasurement(knee_angle, hip_angle, forward_lean, captured_at)
+        return SquatMeasurement(
+            knee_angle,
+            hip_angle,
+            forward_lean,
+            captured_at,
+            self._pose_points(landmarks),
+        )
 
     def analyse_curl_frame(
         self,
@@ -90,7 +97,12 @@ class PoseAnalyzer:
             self._point(shoulder),
             self._point(hip),
         )
-        return CurlMeasurement(elbow_angle, upper_arm_angle, captured_at)
+        return CurlMeasurement(
+            elbow_angle,
+            upper_arm_angle,
+            captured_at,
+            self._pose_points(landmarks),
+        )
 
     def close(self) -> None:
         if self._landmarker is not None:
@@ -149,6 +161,41 @@ class PoseAnalyzer:
         if not visible_sides:
             return None
         return max(visible_sides, key=lambda side: sum(item.visibility or 0.0 for item in side))
+
+    @staticmethod
+    def _pose_points(landmarks) -> list[PoseLandmarkPoint]:
+        pose_landmark = mp.tasks.vision.PoseLandmark
+        selected = (
+            pose_landmark.NOSE,
+            pose_landmark.LEFT_SHOULDER,
+            pose_landmark.RIGHT_SHOULDER,
+            pose_landmark.LEFT_ELBOW,
+            pose_landmark.RIGHT_ELBOW,
+            pose_landmark.LEFT_WRIST,
+            pose_landmark.RIGHT_WRIST,
+            pose_landmark.LEFT_HIP,
+            pose_landmark.RIGHT_HIP,
+            pose_landmark.LEFT_KNEE,
+            pose_landmark.RIGHT_KNEE,
+            pose_landmark.LEFT_ANKLE,
+            pose_landmark.RIGHT_ANKLE,
+            pose_landmark.LEFT_HEEL,
+            pose_landmark.RIGHT_HEEL,
+            pose_landmark.LEFT_FOOT_INDEX,
+            pose_landmark.RIGHT_FOOT_INDEX,
+        )
+        return [
+            PoseLandmarkPoint(
+                name=landmark_id.name,
+                x=max(0.0, min(1.0, float(landmarks[landmark_id].x))),
+                y=max(0.0, min(1.0, float(landmarks[landmark_id].y))),
+                visibility=max(
+                    0.0,
+                    min(1.0, float(landmarks[landmark_id].visibility or 0.0)),
+                ),
+            )
+            for landmark_id in selected
+        ]
 
     @staticmethod
     def _point(landmark) -> tuple[float, float]:

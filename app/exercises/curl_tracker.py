@@ -1,7 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from statistics import fmean
 
 from app.models.curl import CurlFrameResponse, CurlPhase, CurlSummaryResponse
+from app.models.pose import PoseLandmarkPoint
 
 ELBOW_DRIFT = "ELBOW_DRIFT"
 INCOMPLETE_RANGE = "INCOMPLETE_RANGE"
@@ -12,6 +13,7 @@ class CurlMeasurement:
     elbow_angle: float
     upper_arm_angle: float
     captured_at: float
+    landmarks: list[PoseLandmarkPoint] = field(default_factory=list)
 
 
 class CurlTracker:
@@ -97,6 +99,7 @@ class CurlTracker:
             calibrated=self.calibrated,
             elbow_angle=round(measurement.elbow_angle, 1),
             upper_arm_angle=round(measurement.upper_arm_angle, 1),
+            landmarks=measurement.landmarks,
             form_flags=self.form_flags,
             feedback=self._feedback(),
         )

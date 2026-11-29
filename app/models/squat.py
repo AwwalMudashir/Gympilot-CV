@@ -2,6 +2,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app.models.pose import PoseLandmarkPoint
+
 
 class SquatPhase(StrEnum):
     STANDING = "STANDING"
@@ -33,6 +35,7 @@ class SquatFrameResponse(BaseModel):
     knee_angle: float | None = None
     hip_angle: float | None = None
     forward_lean_angle: float | None = None
+    landmarks: list[PoseLandmarkPoint] = Field(default_factory=list)
     form_flags: list[str] = Field(default_factory=list)
     feedback: str
 

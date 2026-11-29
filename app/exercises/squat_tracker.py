@@ -1,7 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from statistics import fmean
 
 from app.models.squat import SquatFrameResponse, SquatPhase, SquatSummaryResponse
+from app.models.pose import PoseLandmarkPoint
 
 INSUFFICIENT_DEPTH = "INSUFFICIENT_DEPTH"
 EXCESSIVE_FORWARD_LEAN = "EXCESSIVE_FORWARD_LEAN"
@@ -13,6 +14,7 @@ class SquatMeasurement:
     hip_angle: float
     forward_lean_angle: float
     captured_at: float
+    landmarks: list[PoseLandmarkPoint] = field(default_factory=list)
 
 
 class SquatTracker:
@@ -101,6 +103,7 @@ class SquatTracker:
             knee_angle=round(measurement.knee_angle, 1),
             hip_angle=round(measurement.hip_angle, 1),
             forward_lean_angle=round(measurement.forward_lean_angle, 1),
+            landmarks=measurement.landmarks,
             form_flags=self.form_flags,
             feedback=self._feedback(),
         )
