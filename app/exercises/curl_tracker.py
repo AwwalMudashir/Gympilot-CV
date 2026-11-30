@@ -20,7 +20,7 @@ class CurlTracker:
     extended_angle = 150.0
     curl_started_angle = 140.0
     contracted_angle = 70.0
-    direction_hysteresis = 3.0
+    direcobtion_hysteresis = 3.0
     elbow_drift_limit = 28.0
 
     def __init__(self, session_id: str, target_repetitions: int) -> None:
