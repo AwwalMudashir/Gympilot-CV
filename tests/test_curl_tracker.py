@@ -45,6 +45,17 @@ def test_does_not_count_incomplete_curl() -> None:
     assert summary.score == 85
 
 
+def test_detects_lowering_without_crashing_before_full_contraction() -> None:
+    tracker = CurlTracker("session-lowering", 1)
+
+    tracker.update(measurement(165, 0))
+    tracker.update(measurement(130, 0.5))
+    result = tracker.update(measurement(140, 0.9))
+
+    assert result.phase == CurlPhase.LOWERING
+    assert INCOMPLETE_RANGE in result.form_flags
+
+
 def test_counts_a_full_curl_at_a_practical_camera_angle() -> None:
     tracker = CurlTracker("session-practical-range", 1)
 
