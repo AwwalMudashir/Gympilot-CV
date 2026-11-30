@@ -116,10 +116,11 @@ class CurlTracker:
 
     def summary(self) -> CurlSummaryResponse:
         average_tempo = round(fmean(self.rep_tempos), 2) if self.rep_tempos else None
-        penalty = (
+        raw_penalty = (
             self.form_flag_counts.get(INCOMPLETE_RANGE, 0) * 15
             + self.form_flag_counts.get(ELBOW_DRIFT, 0) * 10
         )
+        penalty = min(60, raw_penalty)
         return CurlSummaryResponse(
             session_id=self.session_id,
             repetitions=self.repetitions,

@@ -109,3 +109,11 @@ def test_incomplete_pose_returns_landmarks_for_live_alignment() -> None:
     assert response.pose_detected is True
     assert response.landmarks == [elbow]
     assert response.elbow_angle is None
+
+
+def test_form_score_does_not_collapse_to_zero_after_tracking_misses() -> None:
+    tracker = CurlTracker("session-score-floor", 1)
+    tracker.form_flag_counts[INCOMPLETE_RANGE] = 20
+    tracker.form_flag_counts[ELBOW_DRIFT] = 20
+
+    assert tracker.summary().score == 40

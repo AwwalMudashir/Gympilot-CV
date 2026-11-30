@@ -115,10 +115,11 @@ class SquatTracker:
 
     def summary(self) -> SquatSummaryResponse:
         average_tempo = round(fmean(self.rep_tempos), 2) if self.rep_tempos else None
-        penalty = (
+        raw_penalty = (
             self.form_flag_counts.get(INSUFFICIENT_DEPTH, 0) * 15
             + self.form_flag_counts.get(EXCESSIVE_FORWARD_LEAN, 0) * 8
         )
+        penalty = min(60, raw_penalty)
         return SquatSummaryResponse(
             session_id=self.session_id,
             repetitions=self.repetitions,

@@ -112,3 +112,11 @@ def test_incomplete_pose_returns_landmarks_for_live_alignment() -> None:
     assert response.pose_detected is True
     assert response.landmarks == [shoulder]
     assert response.knee_angle is None
+
+
+def test_form_score_does_not_collapse_to_zero_after_tracking_misses() -> None:
+    tracker = SquatTracker("session-score-floor", 1)
+    tracker.form_flag_counts[INSUFFICIENT_DEPTH] = 20
+    tracker.form_flag_counts[EXCESSIVE_FORWARD_LEAN] = 20
+
+    assert tracker.summary().score == 40
