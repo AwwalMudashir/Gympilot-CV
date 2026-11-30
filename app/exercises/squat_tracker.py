@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 from statistics import fmean
 
-from app.models.squat import SquatFrameResponse, SquatPhase, SquatSummaryResponse
 from app.models.pose import PoseLandmarkPoint
+from app.models.squat import SquatFrameResponse, SquatPhase, SquatSummaryResponse
 
 INSUFFICIENT_DEPTH = "INSUFFICIENT_DEPTH"
 EXCESSIVE_FORWARD_LEAN = "EXCESSIVE_FORWARD_LEAN"
@@ -77,14 +77,19 @@ class SquatTracker:
         self.last_knee_angle = knee_angle
         return self.frame_response(measurement)
 
-    def pose_missing_response(self) -> SquatFrameResponse:
+    def pose_missing_response(
+        self,
+        landmarks: list[PoseLandmarkPoint] | None = None,
+    ) -> SquatFrameResponse:
+        detected_landmarks = landmarks or []
         return SquatFrameResponse(
             session_id=self.session_id,
-            pose_detected=False,
+            pose_detected=bool(detected_landmarks),
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
             calibrated=self.calibrated,
+            landmarks=detected_landmarks,
             form_flags=self.form_flags,
             feedback=(
                 "Step back and turn slightly sideways. Keep your shoulders, hips, "

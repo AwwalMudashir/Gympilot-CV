@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
@@ -19,8 +20,13 @@ class InvalidFrameError(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class IncompletePose:
+    landmarks: list[PoseLandmarkPoint]
+
+
 class PoseAnalyzer:
-    minimum_visibility = 0.45
+    minimum_visibility = 0.35
 
     def __init__(self, model_path: str | Path | None = None) -> None:
         configured_path = model_path or os.getenv(
@@ -33,7 +39,7 @@ class PoseAnalyzer:
         self,
         frame_bytes: bytes,
         captured_at: float,
-    ) -> SquatMeasurement | None:
+    ) -> SquatMeasurement | IncompletePose | None:
         landmarks = self._detect_landmarks(frame_bytes)
         if landmarks is None:
             return None
@@ -49,7 +55,7 @@ class PoseAnalyzer:
             ),
         )
         if side is None:
-            return None
+            return IncompletePose(self._pose_points(landmarks))
 
         shoulder, hip, knee, ankle = side
         knee_angle = calculate_angle(self._point(hip), self._point(knee), self._point(ankle))
@@ -68,34 +74,44 @@ class PoseAnalyzer:
         self,
         frame_bytes: bytes,
         captured_at: float,
-    ) -> CurlMeasurement | None:
+    ) -> CurlMeasurement | IncompletePose | None:
         landmarks = self._detect_landmarks(frame_bytes)
         if landmarks is None:
             return None
 
         pose_landmark = mp.tasks.vision.PoseLandmark
-        side = self._most_visible_side(
+        side_result = self._most_visible_side_with_index(
             landmarks,
             (
                 (pose_landmark.LEFT_SHOULDER, pose_landmark.RIGHT_SHOULDER),
                 (pose_landmark.LEFT_ELBOW, pose_landmark.RIGHT_ELBOW),
                 (pose_landmark.LEFT_WRIST, pose_landmark.RIGHT_WRIST),
-                (pose_landmark.LEFT_HIP, pose_landmark.RIGHT_HIP),
             ),
         )
-        if side is None:
-            return None
+        if side_result is None:
+            return IncompletePose(self._pose_points(landmarks))
 
-        shoulder, elbow, wrist, hip = side
+        side_index, side = side_result
+        shoulder, elbow, wrist = side
+        hip_id = (
+            pose_landmark.LEFT_HIP
+            if side_index == 0
+            else pose_landmark.RIGHT_HIP
+        )
+        hip = landmarks[hip_id]
         elbow_angle = calculate_angle(
             self._point(shoulder),
             self._point(elbow),
             self._point(wrist),
         )
-        upper_arm_angle = calculate_angle(
-            self._point(elbow),
-            self._point(shoulder),
-            self._point(hip),
+        upper_arm_angle = (
+            calculate_angle(
+                self._point(elbow),
+                self._point(shoulder),
+                self._point(hip),
+            )
+            if (hip.visibility or 0.0) >= self.minimum_visibility
+            else None
         )
         return CurlMeasurement(
             elbow_angle,
@@ -148,19 +164,29 @@ class PoseAnalyzer:
         return result.pose_landmarks[0]
 
     def _most_visible_side(self, landmarks, landmark_pairs):
+        result = self._most_visible_side_with_index(landmarks, landmark_pairs)
+        return result[1] if result is not None else None
+
+    def _most_visible_side_with_index(self, landmarks, landmark_pairs):
         sides = tuple(
-            tuple(landmarks[pair[side_index]] for pair in landmark_pairs)
+            (
+                side_index,
+                tuple(landmarks[pair[side_index]] for pair in landmark_pairs),
+            )
             for side_index in range(2)
         )
         visible_sides = [
             side
             for side in sides
-            if min(landmark.visibility or 0.0 for landmark in side)
+            if min(landmark.visibility or 0.0 for landmark in side[1])
             >= self.minimum_visibility
         ]
         if not visible_sides:
             return None
-        return max(visible_sides, key=lambda side: sum(item.visibility or 0.0 for item in side))
+        return max(
+            visible_sides,
+            key=lambda side: sum(item.visibility or 0.0 for item in side[1]),
+        )
 
     @staticmethod
     def _pose_points(landmarks) -> list[PoseLandmarkPoint]:

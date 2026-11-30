@@ -5,6 +5,7 @@ from app.exercises.curl_tracker import (
     CurlTracker,
 )
 from app.models.curl import CurlPhase
+from app.models.pose import PoseLandmarkPoint
 
 
 def measurement(elbow: float, captured_at: float, upper_arm: float = 8) -> CurlMeasurement:
@@ -97,3 +98,14 @@ def test_requires_an_extended_arm_before_counting() -> None:
     assert unready.repetitions == 0
     assert "extend" in unready.feedback
     assert ready.calibrated is True
+
+
+def test_incomplete_pose_returns_landmarks_for_live_alignment() -> None:
+    tracker = CurlTracker("session-partial-pose", 2)
+    elbow = PoseLandmarkPoint(name="LEFT_ELBOW", x=0.5, y=0.4, visibility=0.9)
+
+    response = tracker.pose_missing_response([elbow])
+
+    assert response.pose_detected is True
+    assert response.landmarks == [elbow]
+    assert response.elbow_angle is None

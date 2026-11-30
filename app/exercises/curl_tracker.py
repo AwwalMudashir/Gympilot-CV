@@ -11,7 +11,7 @@ INCOMPLETE_RANGE = "INCOMPLETE_RANGE"
 @dataclass(frozen=True)
 class CurlMeasurement:
     elbow_angle: float
-    upper_arm_angle: float
+    upper_arm_angle: float | None
     captured_at: float
     landmarks: list[PoseLandmarkPoint] = field(default_factory=list)
 
@@ -52,6 +52,7 @@ class CurlTracker:
 
         if (
             self.phase != CurlPhase.EXTENDED
+            and measurement.upper_arm_angle is not None
             and measurement.upper_arm_angle > self.elbow_drift_limit
         ):
             self.current_rep_flags.add(ELBOW_DRIFT)
@@ -74,14 +75,19 @@ class CurlTracker:
         self.last_elbow_angle = elbow_angle
         return self.frame_response(measurement)
 
-    def pose_missing_response(self) -> CurlFrameResponse:
+    def pose_missing_response(
+        self,
+        landmarks: list[PoseLandmarkPoint] | None = None,
+    ) -> CurlFrameResponse:
+        detected_landmarks = landmarks or []
         return CurlFrameResponse(
             session_id=self.session_id,
-            pose_detected=False,
+            pose_detected=bool(detected_landmarks),
             repetitions=self.repetitions,
             target_repetitions=self.target_repetitions,
             phase=self.phase,
             calibrated=self.calibrated,
+            landmarks=detected_landmarks,
             form_flags=self.form_flags,
             feedback=(
                 "Keep one full arm and the same-side hip visible, "
@@ -98,7 +104,11 @@ class CurlTracker:
             phase=self.phase,
             calibrated=self.calibrated,
             elbow_angle=round(measurement.elbow_angle, 1),
-            upper_arm_angle=round(measurement.upper_arm_angle, 1),
+            upper_arm_angle=(
+                round(measurement.upper_arm_angle, 1)
+                if measurement.upper_arm_angle is not None
+                else None
+            ),
             landmarks=measurement.landmarks,
             form_flags=self.form_flags,
             feedback=self._feedback(),
@@ -147,7 +157,10 @@ class CurlTracker:
 
     def _feedback(self) -> str:
         if not self.calibrated:
-            return "Fully extend and straighten your working arm inside the frame, then hold still briefly."
+            return (
+                "Fully extend and straighten your working arm inside the frame, "
+                "then hold still briefly."
+            )
         if ELBOW_DRIFT in self.current_rep_flags:
             return "Keep your elbow close to your side and avoid lifting your upper arm."
         if INCOMPLETE_RANGE in self.current_rep_flags:

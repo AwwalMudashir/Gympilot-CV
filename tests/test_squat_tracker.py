@@ -4,8 +4,8 @@ from app.exercises.squat_tracker import (
     SquatMeasurement,
     SquatTracker,
 )
-from app.models.squat import SquatPhase
 from app.models.pose import PoseLandmarkPoint
+from app.models.squat import SquatPhase
 
 
 def measurement(knee: float, captured_at: float, lean: float = 12) -> SquatMeasurement:
@@ -99,3 +99,16 @@ def test_returns_detected_landmarks_for_the_camera_overlay() -> None:
     response = tracker.update(SquatMeasurement(170, 165, 10, 0, [shoulder]))
 
     assert response.landmarks == [shoulder]
+
+
+def test_incomplete_pose_returns_landmarks_for_live_alignment() -> None:
+    tracker = SquatTracker("session-partial-pose", 2)
+    shoulder = PoseLandmarkPoint(
+        name="LEFT_SHOULDER", x=0.4, y=0.2, visibility=0.9
+    )
+
+    response = tracker.pose_missing_response([shoulder])
+
+    assert response.pose_detected is True
+    assert response.landmarks == [shoulder]
+    assert response.knee_angle is None

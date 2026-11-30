@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from app.exercises.curl_tracker import CurlTracker
 from app.models.curl import CurlFrameResponse, CurlSummaryResponse
-from app.vision.pose_analyzer import PoseAnalyzer
+from app.vision.pose_analyzer import IncompletePose, PoseAnalyzer
 
 
 class CurlSessionNotFoundError(LookupError):
@@ -30,6 +30,8 @@ class CurlSessionService:
             measurement = self.pose_analyzer.analyse_curl_frame(frame_bytes, monotonic())
             if measurement is None:
                 return tracker.pose_missing_response()
+            if isinstance(measurement, IncompletePose):
+                return tracker.pose_missing_response(measurement.landmarks)
             return tracker.update(measurement)
 
     def finish(self, session_id: UUID) -> CurlSummaryResponse:

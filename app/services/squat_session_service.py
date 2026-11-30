@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from app.exercises.squat_tracker import SquatTracker
 from app.models.squat import SquatFrameResponse, SquatSummaryResponse
-from app.vision.pose_analyzer import PoseAnalyzer
+from app.vision.pose_analyzer import IncompletePose, PoseAnalyzer
 
 
 class SquatSessionNotFoundError(LookupError):
@@ -30,6 +30,8 @@ class SquatSessionService:
             measurement = self.pose_analyzer.analyse_squat_frame(frame_bytes, monotonic())
             if measurement is None:
                 return tracker.pose_missing_response()
+            if isinstance(measurement, IncompletePose):
+                return tracker.pose_missing_response(measurement.landmarks)
             return tracker.update(measurement)
 
     def finish(self, session_id: UUID) -> SquatSummaryResponse:
